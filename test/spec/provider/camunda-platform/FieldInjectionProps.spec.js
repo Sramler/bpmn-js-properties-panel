@@ -5,6 +5,7 @@ import {
   bootstrapPropertiesPanel,
   clickInput,
   changeInput,
+  createTranslateModule,
   inject
 } from 'test/TestHelper';
 
@@ -46,7 +47,10 @@ describe('provider/camunda-platform - FieldInjectionProps', function() {
     CamundaPlatformPropertiesProvider,
     CoreModule,
     ModelingModule,
-    SelectionModule
+    SelectionModule,
+    createTranslateModule({
+      '<empty>': 'Translated empty'
+    })
   ];
 
   const moddleExtensions = {
@@ -195,7 +199,7 @@ describe('provider/camunda-platform - FieldInjectionProps', function() {
         const fieldInjectionHeaderLabel = getFieldInjectionItemLabel(container, 0);
 
         // then
-        expect(fieldInjectionHeaderLabel.innerText).to.equal('<empty>');
+        expect(fieldInjectionHeaderLabel.innerText).to.equal('Translated empty');
       }));
 
     });
@@ -397,7 +401,7 @@ describe('provider/camunda-platform - FieldInjectionProps', function() {
         const fieldInjectionHeaderLabel = getFieldInjectionItemLabel(container, 0);
 
         // then
-        expect(fieldInjectionHeaderLabel.innerText).to.equal('<empty>');
+        expect(fieldInjectionHeaderLabel.innerText).to.equal('Translated empty');
       }));
 
     });

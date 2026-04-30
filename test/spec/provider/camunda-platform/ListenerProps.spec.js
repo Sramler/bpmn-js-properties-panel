@@ -7,6 +7,7 @@ import {
 import {
   bootstrapPropertiesPanel,
   changeInput,
+  createTranslateModule,
   inject
 } from 'test/TestHelper';
 
@@ -39,7 +40,13 @@ describe('provider/camunda-platform - ListenerProps', function() {
   const testModules = [
     CoreModule, SelectionModule, ModelingModule,
     BpmnPropertiesPanel,
-    CamundaPlatformPropertiesProvider
+    CamundaPlatformPropertiesProvider,
+    createTranslateModule({
+      Start: 'Translated start',
+      Timeout: 'Translated timeout',
+      'Java class': 'Translated Java class',
+      '<empty>': 'Translated empty'
+    })
   ];
 
   const moddleExtensions = {
@@ -113,7 +120,7 @@ describe('provider/camunda-platform - ListenerProps', function() {
       const label = domQuery('.bio-properties-panel-collapsible-entry-header-title', group);
 
       // then
-      expect(label).to.have.property('textContent', 'Start: Java class');
+      expect(label).to.have.property('textContent', 'Translated start: Translated Java class');
     }));
 
 
@@ -518,6 +525,9 @@ describe('provider/camunda-platform - ListenerProps', function() {
         // then
         const newFields = getFields(listener);
         expect(newFields).to.have.length(originalFields.length + 1);
+
+        const fieldLabels = domQueryAll('.bio-properties-panel-collapsible-entry-header-title', fields);
+        expect(fieldLabels[fieldLabels.length - 1]).to.have.property('textContent', 'Translated empty');
       }));
 
 
@@ -602,7 +612,7 @@ describe('provider/camunda-platform - ListenerProps', function() {
       const label = domQuery('.bio-properties-panel-collapsible-entry-header-title', group);
 
       // then
-      expect(label).to.have.property('textContent', 'Timeout: Java class');
+      expect(label).to.have.property('textContent', 'Translated timeout: Translated Java class');
     }));
 
 

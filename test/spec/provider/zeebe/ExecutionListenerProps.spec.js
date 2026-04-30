@@ -7,6 +7,7 @@ import {
 import {
   bootstrapPropertiesPanel,
   changeInput,
+  createTranslateModule,
   inject
 } from 'test/TestHelper';
 
@@ -40,7 +41,12 @@ describe('provider/zeebe - ExecutionListenerProps', function() {
     CoreModule, SelectionModule, ModelingModule,
     BpmnPropertiesPanel,
     ZeebePropertiesProvider,
-    BehaviorsModule
+    BehaviorsModule,
+    createTranslateModule({
+      Start: 'Translated start',
+      End: 'Translated end',
+      '<no type>': 'Translated no type'
+    })
   ];
 
   const moddleExtensions = {
@@ -131,7 +137,7 @@ describe('provider/zeebe - ExecutionListenerProps', function() {
     const label = domQuery('.bio-properties-panel-collapsible-entry-header-title', group);
 
     // then
-    expect(label).to.have.property('textContent', 'End: sysout');
+    expect(label).to.have.property('textContent', 'Translated end: sysout');
   }));
 
 
@@ -181,6 +187,10 @@ describe('provider/zeebe - ExecutionListenerProps', function() {
       // then
       expect(getBusinessObject(empty).get('extensionElements')).to.exist;
       expect(getListeners(empty)).to.have.length(1);
+
+      const label = domQuery('.bio-properties-panel-collapsible-entry-header-title', getExecutionListenersGroup(container));
+
+      expect(label).to.have.property('textContent', 'Translated start: Translated no type');
     })
   );
 

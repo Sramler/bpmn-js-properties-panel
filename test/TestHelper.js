@@ -94,6 +94,22 @@ export function bootstrapPropertiesPanel(diagram, options, locals) {
   };
 }
 
+export function createTranslateModule(translations = {}) {
+  return {
+    translate: [ 'value', function(template, replacements) {
+      let translated = translations[template] || template;
+
+      if (!replacements) {
+        return translated;
+      }
+
+      return translated.replace(/\{([^}]+)\}/g, function(match, key) {
+        return Object.prototype.hasOwnProperty.call(replacements, key) ? replacements[key] : match;
+      });
+    } ]
+  };
+}
+
 export function clearPropertiesPanelContainer() {
   if (PROPERTIES_PANEL_CONTAINER) {
     PROPERTIES_PANEL_CONTAINER.remove();

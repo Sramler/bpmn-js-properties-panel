@@ -50,8 +50,8 @@ export function TaskListenersProps({ element, injector }) {
     const type = listener.get('type') || '<no type>';
     const eventType = listener.get('eventType');
     const label = translate('{eventType}: {type}', {
-      eventType: EVENT_TO_LABEL[eventType] || eventType,
-      type
+      eventType: translate(EVENT_TO_LABEL[eventType] || eventType),
+      type: translate(type)
     });
 
     return {

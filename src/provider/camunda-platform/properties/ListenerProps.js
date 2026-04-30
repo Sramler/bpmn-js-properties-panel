@@ -111,7 +111,8 @@ export function ExecutionListenerProps({ element, injector }) {
   }
 
   const bpmnFactory = injector.get('bpmnFactory'),
-        commandStack = injector.get('commandStack');
+        commandStack = injector.get('commandStack'),
+        translate = injector.get('translate');
 
   if (is(element, 'bpmn:Participant') && !element.businessObject.processRef) {
     return;
@@ -124,10 +125,9 @@ export function ExecutionListenerProps({ element, injector }) {
     items: listeners.map((listener, index) => {
       const id = `${element.id}-executionListener-${index}`;
 
-      // @TODO(barmac): Find a way to pass translate for internationalized label.
       return {
         id,
-        label: getListenerLabel(listener),
+        label: getListenerLabel(listener, translate),
         entries: ExecutionListener({
           idPrefix: id,
           element,
@@ -174,7 +174,8 @@ export function TaskListenerProps({ element, injector }) {
   }
 
   const bpmnFactory = injector.get('bpmnFactory'),
-        commandStack = injector.get('commandStack');
+        commandStack = injector.get('commandStack'),
+        translate = injector.get('translate');
 
   const businessObject = getListenersContainer(element);
   const listeners = getExtensionElementsList(businessObject, 'camunda:TaskListener');
@@ -183,10 +184,9 @@ export function TaskListenerProps({ element, injector }) {
     items: listeners.map((listener, index) => {
       const id = `${element.id}-taskListener-${index}`;
 
-      // @TODO(barmac): Find a way to pass translate for internationalized label.
       return {
         id,
-        label: getListenerLabel(listener),
+        label: getListenerLabel(listener, translate),
         entries: TaskListener({
           idPrefix: id,
           element,
@@ -416,6 +416,7 @@ function Field(props) {
   } = props;
 
   const fieldId = `${ idPrefix }-field-${ index }`;
+  const translate = useService('translate');
 
   return (
     <CollapsibleEntry
@@ -426,7 +427,7 @@ function Field(props) {
         field,
         idPrefix: fieldId
       }) }
-      label={ field.get('name') || '<empty>' }
+      label={ field.get('name') || translate('<empty>') }
       open={ open }
     />
   );

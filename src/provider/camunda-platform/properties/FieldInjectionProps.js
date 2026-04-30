@@ -28,14 +28,15 @@ export function FieldInjectionProps({ element, injector }) {
   const fieldInjections = getExtensionElementsList(businessObject, 'camunda:Field');
 
   const bpmnFactory = injector.get('bpmnFactory'),
-        commandStack = injector.get('commandStack');
+        commandStack = injector.get('commandStack'),
+        translate = injector.get('translate');
 
   const items = fieldInjections.map((field, index) => {
     const id = element.id + '-fieldInjection-' + index;
 
     return {
       id,
-      label: getFieldLabel(field),
+      label: getFieldLabel(field, translate),
       entries: FieldInjection({
         idPrefix: id,
         element,
@@ -85,6 +86,6 @@ function addFactory({ bpmnFactory, commandStack, element }) {
 
 // helper ///////////////
 
-function getFieldLabel(field) {
-  return field.name || '<empty>';
+function getFieldLabel(field, translate) {
+  return field.name || translate('<empty>');
 }
