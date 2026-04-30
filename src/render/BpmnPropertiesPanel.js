@@ -250,6 +250,7 @@ export default function BpmnPropertiesPanel(props) {
           tooltipLoaded={ onTooltipLoaded }
           feelPopupContainer={ feelPopupContainer }
           getFeelPopupLinks={ getFeelPopupLinks }
+          translate={ translate }
           eventBus={ eventBus } />
       </FeelLanguageContext.Provider>
     </BpmnPropertiesPanelContext.Provider>
