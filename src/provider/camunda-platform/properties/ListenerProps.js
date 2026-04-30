@@ -429,6 +429,7 @@ function Field(props) {
       }) }
       label={ field.get('name') || translate('<empty>') }
       open={ open }
+      translate={ translate }
     />
   );
 }
@@ -477,6 +478,7 @@ function Fields(props) {
     onAdd={ addField }
     onRemove={ removeField }
     autoFocusEntry={ `[data-entry-id="${id}-field-${fields.length - 1}"] input` }
+    translate={ translate }
   />;
 }
 

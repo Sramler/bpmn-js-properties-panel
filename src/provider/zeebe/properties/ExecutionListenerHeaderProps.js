@@ -42,6 +42,7 @@ function HeaderItem(props) {
   } = props;
 
   const headerId = `${ idPrefix }-header-${ index }`;
+  const translate = useService('translate');
 
   const HeaderEntries = Header({
     idPrefix: headerId,
@@ -56,6 +57,7 @@ function HeaderItem(props) {
       entries={ HeaderEntries }
       label={ header.get('key') || '' }
       open={ open }
+      translate={ translate }
     />
   );
 }
@@ -163,6 +165,7 @@ export default function ExecutionListenerHeaders(props) {
     onAdd={ addHeader }
     onRemove={ removeHeader }
     autoFocusEntry={ `[data-entry-id="${id}-header-${headers.length - 1}"] input` }
+    translate={ translate }
   />;
 }
 

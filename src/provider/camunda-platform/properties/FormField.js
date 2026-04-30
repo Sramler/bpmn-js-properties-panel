@@ -315,6 +315,7 @@ function Value(props) {
       }) }
       label={ value.get('id') || translate('<empty>') }
       open={ open }
+      translate={ translate }
     />
   );
 }
@@ -370,6 +371,7 @@ function ValueList(props) {
     component={ Value }
     onAdd={ addValue }
     onRemove={ removeValue }
+    translate={ translate }
   />;
 }
 
@@ -397,6 +399,7 @@ function Constraint(props) {
       }) }
       label={ constraint.get('name') || translate('<empty>') }
       open={ open }
+      translate={ translate }
     />
   );
 }
@@ -484,7 +487,8 @@ function ConstraintList(props) {
       items={ constraints }
       component={ Constraint }
       onAdd={ addConstraint }
-      onRemove={ removeConstraint } />
+      onRemove={ removeConstraint }
+      translate={ translate } />
   );
 }
 
@@ -512,6 +516,7 @@ function Property(props) {
       }) }
       label={ property.get('id') || translate('<empty>') }
       open={ open }
+      translate={ translate }
     />
   );
 }
@@ -599,5 +604,6 @@ function PropertiesList(props) {
     component={ Property }
     onAdd={ addProperty }
     onRemove={ removeProperty }
+    translate={ translate }
   />;
 }

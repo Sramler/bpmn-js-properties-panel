@@ -80,7 +80,8 @@ export function ListProps(props) {
     label: translate('List values'),
     onAdd: addItem,
     onRemove: removeItem,
-    component: ListProp
+    component: ListProp,
+    translate
   });
 }
 

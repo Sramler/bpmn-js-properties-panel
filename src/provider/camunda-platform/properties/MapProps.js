@@ -40,6 +40,7 @@ function MapProp(props) {
       }) }
       label={ entry.get('key') || translate('<empty>') }
       open={ open }
+      translate={ translate }
     />
   );
 }
@@ -90,6 +91,7 @@ export function MapProps(props) {
     onAdd: addEntry,
     onRemove: removeEntry,
     component: MapProp,
+    translate
   });
 }
 
