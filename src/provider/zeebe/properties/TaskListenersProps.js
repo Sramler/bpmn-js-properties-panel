@@ -49,11 +49,11 @@ export function TaskListenersProps({ element, injector }) {
 
   const items = listeners.map((listener, index) => {
     const id = getListEntryId(element, listener, index);
-    const type = listener.get('type') || '<no type>';
+    const type = listener.get('type') || translate('<no type>');
     const eventType = listener.get('eventType');
     const label = translate('{eventType}: {type}', {
       eventType: translate(EVENT_TO_LABEL[eventType] || eventType),
-      type: translate(type)
+      type
     });
 
     return {

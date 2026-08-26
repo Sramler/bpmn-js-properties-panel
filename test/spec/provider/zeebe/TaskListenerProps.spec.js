@@ -46,6 +46,8 @@ describe('provider/zeebe - TaskListenerProps', function() {
     createTranslateModule({
       Creating: 'Translated creating',
       Assigning: 'Translated assigning',
+      assign_listener: 'Must not translate job type',
+      assign_listener_legacy: 'Must not translate legacy job type',
       '<no type>': 'Translated no type'
     })
   ];
@@ -130,7 +132,7 @@ describe('provider/zeebe - TaskListenerProps', function() {
   }
 
 
-  it('should display proper label', inject(async function(elementRegistry, selection) {
+  it('should translate event label without translating a job type matching the dictionary', inject(async function(elementRegistry, selection) {
 
     // given
     const element = elementRegistry.get('UserTask');
@@ -145,6 +147,7 @@ describe('provider/zeebe - TaskListenerProps', function() {
 
     // then
     expect(label).to.have.property('textContent', 'Translated assigning: assign_listener');
+    expect(getListeners(element)[0]).to.have.property('type', 'assign_listener');
   }));
 
 
