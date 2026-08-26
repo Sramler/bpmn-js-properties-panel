@@ -47,15 +47,11 @@ export function ExecutionListenersProps({ element, injector }) {
 
   const items = listeners.map((listener, index) => {
     const id = getListEntryId(element, listener, index);
-    const type = listener.get('type') || '<no type>';
-    const eventType = listener.get('eventType');
+    const type = listener.get('type') || translate('<no type>');
 
     return {
       id,
-      label: translate('{eventType}: {type}', {
-        eventType: translate(getEventLabel(element, eventType)),
-        type: translate(type)
-      }),
+      label: translate(`${getEventLabel(element, listener.get('eventType'))}: {type}`, { type }),
       entries: ExecutionListenerEntries({
         idPrefix: id,
         element,
