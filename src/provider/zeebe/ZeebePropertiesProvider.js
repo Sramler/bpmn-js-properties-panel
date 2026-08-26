@@ -7,6 +7,7 @@ import {
   AdHocCompletionProps,
   AdHocSubProcessImplementationProps,
   AssignmentDefinitionProps,
+  BusinessIdProps,
   BusinessRuleImplementationProps,
   CalledDecisionProps,
   ConditionProps,
@@ -16,6 +17,7 @@ import {
   ExecutionListenersProps,
   FormProps,
   HeaderProps,
+  JobPriorityDefinitionProps,
   InputPropagationProps,
   InputProps,
   MessageProps,
@@ -44,6 +46,8 @@ import {
   isZeebeServiceTask
 } from './utils/ZeebeServiceTaskUtil';
 
+import { getZeebeEntryId } from './utils/EntryIdUtil';
+
 /**
  * @typedef { import('@bpmn-io/properties-panel').EntryDefinition } Entry
  */
@@ -59,12 +63,14 @@ const ZEEBE_GROUPS = [
   AdHocSubProcessImplementationGroup,
   UserTaskImplementationGroup,
   TaskDefinitionGroup,
+  JobPriorityDefinitionGroup,
   AssignmentDefinitionGroup,
   ActiveElementsGroup,
   FormGroup,
   ConditionGroup,
   EventConditionGroup,
   TargetGroup,
+  BusinessIdGroup,
   InputPropagationGroup,
   InputGroup,
   OutputPropagationGroup,
@@ -111,6 +117,18 @@ export default class ZeebePropertiesProvider {
     const groups = ZEEBE_GROUPS.map(createGroup => createGroup(element, this._injector));
 
     return groups.filter(group => group !== null);
+  }
+
+  /**
+   * Resolve the id of the entry that edits the given moddle property path.
+   *
+   * @param {djs.model.Base} element
+   * @param {(string|number)[]} path moddle property path, relative to the element's business object
+   *
+   * @return {string|null}
+   */
+  getEntryId(element, path) {
+    return getZeebeEntryId(element, path);
   }
 
 }
@@ -167,6 +185,20 @@ function TaskDefinitionGroup(element, injector) {
     label: translate('Task definition'),
     entries: [
       ...TaskDefinitionProps({ element })
+    ],
+    component: Group
+  };
+
+  return group.entries.length ? group : null;
+}
+
+function JobPriorityDefinitionGroup(element, injector) {
+  const translate = injector.get('translate');
+  const group = {
+    id: 'jobPriorityDefinition',
+    label: translate('Job priority'),
+    entries: [
+      ...JobPriorityDefinitionProps({ element })
     ],
     component: Group
   };
@@ -233,6 +265,20 @@ function TargetGroup(element, injector) {
     label: translate('Called element'),
     entries: [
       ...TargetProps({ element })
+    ],
+    component: Group
+  };
+
+  return group.entries.length ? group : null;
+}
+
+function BusinessIdGroup(element, injector) {
+  const translate = injector.get('translate');
+  const group = {
+    id: 'businessId',
+    label: translate('Business ID'),
+    entries: [
+      ...BusinessIdProps({ element })
     ],
     component: Group
   };

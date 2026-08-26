@@ -1,3 +1,4 @@
+import { expect } from 'chai';
 import TestContainer from 'mocha-test-container-support';
 
 import {
@@ -45,6 +46,9 @@ describe('provider/zeebe - ExecutionListenerProps', function() {
     createTranslateModule({
       Start: 'Translated start',
       End: 'Translated end',
+      'Before all': 'Translated before all',
+      'Before each': 'Translated before each',
+      'After each': 'Translated after each',
       '<no type>': 'Translated no type'
     })
   ];
@@ -328,6 +332,46 @@ describe('provider/zeebe - ExecutionListenerProps', function() {
         expect(eventType).not.to.exist;
       }));
     }
+
+
+    it('should offer cancel for Process', inject(async function(elementRegistry, selection) {
+
+      // given
+      const element = elementRegistry.get('Process');
+
+      await act(() => {
+        selection.select(element);
+      });
+
+      // when
+      const group = getExecutionListenersGroup(container);
+      const eventType = getEventType(group);
+      const options = domQuery('select', eventType).querySelectorAll('option');
+
+      // then
+      expect(Array.from(options).map(o => o.value)).to.eql([ 'start', 'end', 'cancel' ]);
+    }));
+
+
+    it('should NOT offer cancel for non-process elements', inject(
+      async function(elementRegistry, selection) {
+
+        // given
+        const element = elementRegistry.get('Task');
+
+        await act(() => {
+          selection.select(element);
+        });
+
+        // when
+        const group = getExecutionListenersGroup(container);
+        const eventType = getEventType(group);
+        const options = domQuery('select', eventType).querySelectorAll('option');
+
+        // then
+        expect(Array.from(options).map(o => o.value)).to.eql([ 'start', 'end' ]);
+      }
+    ));
 
 
     it('should use a supported event type for a new listener', inject(
@@ -749,8 +793,148 @@ describe('provider/zeebe - ExecutionListenerProps', function() {
         expect(getListenerHeaders(element, 0)).to.have.length(originalHeaders.length);
       })
     );
+  });
+
+
+  describe('multi-instance', function() {
+
+    it('should have "beforeAll" / "start" / "end" as event types on MI element',
+      inject(async function(elementRegistry, selection) {
+
+        // given
+        const element = elementRegistry.get('MultiInstanceTask');
+
+        await act(() => {
+          selection.select(element);
+        });
+
+        // when
+        const group = getExecutionListenersGroup(container);
+        const eventType = getEventType(group);
+        const options = domQueryAll('option', eventType);
+
+        // then
+        expect(options).to.have.length(3);
+        expect(options[0]).to.have.property('value', 'beforeAll');
+        expect(options[1]).to.have.property('value', 'start');
+        expect(options[2]).to.have.property('value', 'end');
+      })
+    );
+
+
+    it('should render MI-specific labels in event type dropdown',
+      inject(async function(elementRegistry, selection) {
+
+        // given
+        const element = elementRegistry.get('MultiInstanceTask');
+
+        await act(() => {
+          selection.select(element);
+        });
+
+        // when
+        const group = getExecutionListenersGroup(container);
+        const eventType = getEventType(group);
+        const options = domQueryAll('option', eventType);
+
+        // then
+        expect(options[0]).to.have.property('textContent', 'Translated before all');
+        expect(options[1]).to.have.property('textContent', 'Translated before each');
+        expect(options[2]).to.have.property('textContent', 'Translated after each');
+
+        const labels = domQueryAll('.bio-properties-panel-collapsible-entry-header-title', group);
+        expect(Array.from(labels, label => label.textContent)).to.eql([
+          'Translated before all: mi-body-init',
+          'Translated before each: mi-entry-start',
+          'Translated after each: mi-entry-end'
+        ]);
+      })
+    );
+
+    it('should write eventType="beforeAll" when user selects Before all',
+      inject(async function(elementRegistry, selection) {
+
+        // given
+        const element = elementRegistry.get('MultiInstanceTask_NoListeners');
+
+        await act(() => {
+          selection.select(element);
+        });
+
+        const group = getExecutionListenersGroup(container);
+        const addEntry = domQuery('.bio-properties-panel-add-entry', group);
+
+        await act(() => {
+          addEntry.click();
+        });
+
+        const eventType = getEventType(group);
+        const input = domQuery('select', eventType);
+
+        // when
+        changeInput(input, 'beforeAll');
+
+        // then
+        const listeners = getListeners(element);
+        expect(listeners[0]).to.have.property('eventType', 'beforeAll');
+      })
+    );
+
+    it('should write plain start/end event types to XML on MI task ("Before each"/"After each" labels are UI-only)',
+      inject(async function(elementRegistry, selection) {
+
+        // given
+        const element = elementRegistry.get('MultiInstanceTask');
+
+        await act(() => {
+          selection.select(element);
+        });
+
+        const group = getExecutionListenersGroup(container);
+        const input = domQuery('select', getEventType(group));
+
+        // when
+        changeInput(input, 'start');
+
+        // then
+        expect(getListeners(element)[0]).to.have.property('eventType', 'start');
+
+        // when
+        changeInput(input, 'end');
+
+        // then
+        expect(getListeners(element)[0]).to.have.property('eventType', 'end');
+      })
+    );
+
+
+    it('should drop `beforeAll` listener when multi-instance is removed',
+      inject(async function(elementRegistry, selection, modeling) {
+
+        // given
+        const element = elementRegistry.get('MultiInstanceTask');
+
+        await act(() => {
+          selection.select(element);
+        });
+
+        // assume
+        expect(getListeners(element)).to.have.lengthOf(3);
+
+        // when
+        await act(() => {
+          modeling.updateProperties(element, { loopCharacteristics: undefined });
+        });
+
+        // then
+        const listeners = getListeners(element);
+        expect(listeners).to.have.lengthOf(2);
+        expect(listeners.map(l => l.get('eventType'))).to.eql([ 'start', 'end' ]);
+      })
+    );
 
   });
+
 
 });
 

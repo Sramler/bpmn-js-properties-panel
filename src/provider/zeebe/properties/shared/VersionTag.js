@@ -8,9 +8,14 @@ import { useService } from '../../../../hooks';
 
 import { getExtensionElementsList } from '../../../../utils/ExtensionElementsUtil';
 
+import { getSingletonEntryId } from '../../utils/EntryIdUtil';
+
+import { BpmnFeelEntry } from '../../../../entries/BpmnFeelEntry';
+
 export default function VersionTag(props) {
   const {
     element,
+    feel,
     type
   } = props;
 
@@ -87,9 +92,21 @@ export default function VersionTag(props) {
     commandStack.execute('properties-panel.multi-command-executor', commands);
   };
 
+  if (feel) {
+    return BpmnFeelEntry({
+      element,
+      id: getSingletonEntryId(type, 'versionTag'),
+      label: translate('Version tag'),
+      feel,
+      getValue,
+      setValue,
+      debounce
+    });
+  }
+
   return TextFieldEntry({
     element,
-    id: 'versionTag',
+    id: getSingletonEntryId(type, 'versionTag'),
     label: translate('Version tag'),
     getValue,
     setValue,

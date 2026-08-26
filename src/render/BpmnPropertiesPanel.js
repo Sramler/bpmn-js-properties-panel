@@ -11,7 +11,9 @@ import {
   reduce
 } from 'min-dash';
 
-import { FeelLanguageContext, PropertiesPanel } from '@bpmn-io/properties-panel';
+import { createPortal } from '@bpmn-io/properties-panel/preact/compat';
+
+import { FeelLanguageContext, Header, PropertiesPanel } from '@bpmn-io/properties-panel';
 
 import {
   BpmnPropertiesPanelContext
@@ -36,6 +38,8 @@ const DEFAULT_FEEL_LANGUAGE_CONTEXT = {
  * @param {Object} props.tooltipConfig
  * @param {HTMLElement} props.feelPopupContainer
  * @param {Function} props.getFeelPopupLinks
+ * @param {Object} props.feelLanguageContext
+ * @param {HTMLElement} [props.headerParent]
  */
 export default function BpmnPropertiesPanel(props) {
   const {
@@ -46,7 +50,9 @@ export default function BpmnPropertiesPanel(props) {
     descriptionConfig,
     tooltipConfig,
     feelPopupContainer,
-    getFeelPopupLinks
+    getFeelPopupLinks,
+    feelLanguageContext,
+    headerParent
   } = props;
 
   const canvas = injector.get('canvas');
@@ -234,12 +240,22 @@ export default function BpmnPropertiesPanel(props) {
     });
   };
 
+  // (8) render header separately if a header container is provided
+  const separateHeader = !!headerParent;
+  const renderSeparateHeader = separateHeader && selectedElement && !isArray(selectedElement);
+
+  const headerProvider = PanelHeaderProvider(translate);
+  const mergedFeelLanguageContext = useMemo(() => ({
+    ...DEFAULT_FEEL_LANGUAGE_CONTEXT,
+    ...feelLanguageContext
+  }), [ feelLanguageContext ]);
+
   return (
     <BpmnPropertiesPanelContext.Provider value={ bpmnPropertiesPanelContext }>
-      <FeelLanguageContext.Provider value={ DEFAULT_FEEL_LANGUAGE_CONTEXT }>
+      <FeelLanguageContext.Provider value={ mergedFeelLanguageContext }>
         <PropertiesPanel
           element={ selectedElement }
-          headerProvider={ PanelHeaderProvider(translate) }
+          headerProvider={ separateHeader ? null : headerProvider }
           placeholderProvider={ PanelPlaceholderProvider(translate) }
           groups={ groups }
           layoutConfig={ layoutConfig }
@@ -252,6 +268,16 @@ export default function BpmnPropertiesPanel(props) {
           getFeelPopupLinks={ getFeelPopupLinks }
           translate={ translate }
           eventBus={ eventBus } />
+        {
+          renderSeparateHeader
+            ? createPortal(
+              <Header
+                element={ selectedElement }
+                headerProvider={ headerProvider } />,
+              headerParent
+            )
+            : null
+        }
       </FeelLanguageContext.Provider>
     </BpmnPropertiesPanelContext.Provider>
   );

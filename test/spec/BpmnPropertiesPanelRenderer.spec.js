@@ -1,3 +1,5 @@
+import * as sinon from 'sinon';
+import { expect } from 'chai';
 import TestContainer from 'mocha-test-container-support';
 
 import {
@@ -104,7 +106,8 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       },
       description = {},
       tooltip = {},
-      layout = {}
+      layout = {},
+      feelLanguageContext
     } = options;
 
     clearBpmnJS();
@@ -118,7 +121,8 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
         feelTooltipContainer: container,
         description,
         tooltip,
-        layout
+        layout,
+        feelLanguageContext
       },
       ...options
     });
@@ -161,7 +165,12 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
         moddleExtensions: {
           zeebe: ZeebeModdle
         },
-        tooltip: ZeebeTooltipProvider
+        tooltip: ZeebeTooltipProvider,
+        feelLanguageContext: {
+          engines: {
+            camunda: '8.7'
+          }
+        }
       }
     );
 
@@ -312,6 +321,32 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   });
 
 
+  it('should update FEEL language context', async function() {
+
+    // given
+    const diagramXml = require('test/fixtures/simple.bpmn').default;
+
+    const { modeler } = await createModeler(diagramXml);
+
+    const propertiesPanel = modeler.get('propertiesPanel');
+
+    sinon.spy(propertiesPanel, '_render');
+
+    const feelLanguageContext = {
+      engines: {
+        camunda: '8.8'
+      }
+    };
+
+    // when
+    propertiesPanel.setFeelLanguageContext(feelLanguageContext);
+
+    // then
+    expect(propertiesPanel._feelLanguageContext).to.equal(feelLanguageContext);
+    expect(propertiesPanel._render).to.have.been.calledOnce;
+  });
+
+
   it('should allow providing custom entries', async function() {
 
     // given
@@ -402,6 +437,111 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       // incompatible provider was not added
       expect(propertiesPanel._getProviders()).to.have.length(1);
     }));
+
+  });
+
+
+  describe('#getEntryId', function() {
+
+    const diagramXML = require('test/fixtures/simple.bpmn').default;
+
+    function inject(fn) {
+
+      return async function() {
+        const {
+          modeler
+        } = await createModeler(diagramXML, {
+          additionalModules: [
+            BpmnPropertiesPanel,
+            BpmnPropertiesProvider
+          ]
+        });
+
+        await modeler.invoke(fn);
+      };
+    }
+
+    const noopGetGroups = () => (groups) => groups;
+
+
+    it('should return null when no provider answers', inject(function(propertiesPanel, elementRegistry) {
+
+      // given
+      const element = elementRegistry.get('StartEvent_1');
+
+      // when
+      const entryId = propertiesPanel.getEntryId(element, [ 'foo' ]);
+
+      // then
+      expect(entryId).to.be.null;
+    }));
+
+
+    it('should skip providers without #getEntryId', inject(function(propertiesPanel, elementRegistry) {
+
+      // given
+      const element = elementRegistry.get('StartEvent_1');
+
+      propertiesPanel.registerProvider(2000, {
+        getGroups: noopGetGroups
+      });
+
+      // when
+      const entryId = propertiesPanel.getEntryId(element, [ 'foo' ]);
+
+      // then
+      expect(entryId).to.be.null;
+    }));
+
+
+    it('should ask providers in reverse render order', inject(function(propertiesPanel, elementRegistry) {
+
+      // given
+      const element = elementRegistry.get('StartEvent_1');
+
+      // registered at DEFAULT_PRIORITY, renders first
+      propertiesPanel.registerProvider(1000, {
+        getGroups: noopGetGroups,
+        getEntryId: () => 'early-provider-entry'
+      });
+
+      // registered at LOW_PRIORITY, renders last (i.e. overrides)
+      propertiesPanel.registerProvider(500, {
+        getGroups: noopGetGroups,
+        getEntryId: () => 'late-provider-entry'
+      });
+
+      // when
+      const entryId = propertiesPanel.getEntryId(element, [ 'foo' ]);
+
+      // then
+      expect(entryId).to.eql('late-provider-entry');
+    }));
+
+
+    it('should fall back to an earlier provider when a later one returns a falsy value', inject(
+      function(propertiesPanel, elementRegistry) {
+
+        // given
+        const element = elementRegistry.get('StartEvent_1');
+
+        propertiesPanel.registerProvider(1000, {
+          getGroups: noopGetGroups,
+          getEntryId: () => 'early-provider-entry'
+        });
+
+        propertiesPanel.registerProvider(500, {
+          getGroups: noopGetGroups,
+          getEntryId: () => null
+        });
+
+        // when
+        const entryId = propertiesPanel.getEntryId(element, [ 'foo' ]);
+
+        // then
+        expect(entryId).to.eql('early-provider-entry');
+      }
+    ));
 
   });
 
@@ -746,6 +886,38 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       expect(error.textContent).to.equal('foo');
     });
 
+
+    it('should resolve a moddle path to an entry rendered in the DOM', async function() {
+
+      // given
+      const diagramXml = require('test/spec/provider/zeebe/InputProps.bpmn').default;
+
+      let modeler;
+
+      await act(async () => {
+        const result = await createModeler(diagramXml);
+
+        modeler = result.modeler;
+      });
+
+      const elementRegistry = modeler.get('elementRegistry'),
+            selection = modeler.get('selection'),
+            propertiesPanel = modeler.get('propertiesPanel');
+
+      const serviceTask = elementRegistry.get('ServiceTask_1');
+
+      await act(() => selection.select(serviceTask));
+
+      // when
+      const entryId = propertiesPanel.getEntryId(serviceTask, [
+        'extensionElements', 'values', 0, 'inputParameters', 1, 'source'
+      ]);
+
+      // then
+      expect(entryId).to.eql('ServiceTask_1-input-1-source');
+      expect(domQuery(`[data-entry-id="${ entryId }"]`, propertiesContainer)).to.exist;
+    });
+
   });
 
 
@@ -805,6 +977,179 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
 
     // then
     expect(domQuery('.bio-properties-panel', container)).to.not.exist;
+  });
+
+
+  describe('separate header container', function() {
+
+    let headerContainer;
+
+    beforeEach(function() {
+      headerContainer = document.createElement('div');
+      headerContainer.classList.add('properties-header-container');
+
+      container.appendChild(headerContainer);
+    });
+
+
+    (singleStart === 'header' ? it.only : it)('should import simple process (separate header)', async function() {
+
+      // given
+      const diagramXml = require('test/fixtures/simple.bpmn').default;
+
+      propertiesContainer.remove();
+      headerContainer.remove();
+
+      const sidebar = domify(`
+        <div class="properties-container" style="display: flex; flex-direction: column;">
+          <div class="sandbox-header" style="flex: none;"></div>
+          <div class="sandbox-separator">separator</div>
+          <div class="sandbox-body" style="flex: 1; overflow: hidden;"></div>
+        </div>
+      `);
+
+      container.appendChild(sidebar);
+
+      const headerEl = domQuery('.sandbox-header', sidebar);
+      const bodyEl = domQuery('.sandbox-body', sidebar);
+
+      // when
+      const { modeler } = await createModeler(
+        diagramXml,
+        {
+          propertiesPanel: {},
+          additionalModules: [
+            ZeebeBehaviorsModule,
+            BpmnPropertiesPanel,
+            BpmnPropertiesProvider,
+            ZeebePropertiesProvider,
+            CreateAppendAnythingModule,
+            ZeebeVariableResolverModule
+          ],
+          moddleExtensions: {
+            zeebe: ZeebeModdle
+          },
+          tooltip: ZeebeTooltipProvider
+        }
+      );
+
+      const propertiesPanel = modeler.get('propertiesPanel');
+
+      await act(() => propertiesPanel.attachTo(bodyEl, headerEl));
+
+      // then
+      expect(domQuery('.bio-properties-panel-header', headerEl)).to.exist;
+    });
+
+
+    it('should render header into the separate container', async function() {
+
+      // given
+      const diagramXml = require('test/fixtures/simple.bpmn').default;
+
+      const { modeler } = await createModeler(diagramXml, {
+        propertiesPanel: {}
+      });
+
+      const propertiesPanel = modeler.get('propertiesPanel');
+
+      // when
+      await act(() => propertiesPanel.attachTo(propertiesContainer, headerContainer));
+
+      // then
+      expect(domQuery('.bio-properties-panel-header', headerContainer)).to.exist;
+      expect(domQuery('.bio-properties-panel-header', propertiesContainer)).to.not.exist;
+      expect(domQuery('.bio-properties-panel-scroll-container', propertiesContainer)).to.exist;
+    });
+
+
+    it('should render header inline without a header container', async function() {
+
+      // given
+      const diagramXml = require('test/fixtures/simple.bpmn').default;
+
+      const { modeler } = await createModeler(diagramXml, {
+        propertiesPanel: {}
+      });
+
+      const propertiesPanel = modeler.get('propertiesPanel');
+
+      // when
+      await act(() => propertiesPanel.attachTo(propertiesContainer));
+
+      // then
+      expect(domQuery('.bio-properties-panel-header', propertiesContainer)).to.exist;
+      expect(domQuery('.bio-properties-panel-header', headerContainer)).to.not.exist;
+    });
+
+
+    it('should throw if header container cannot be resolved', async function() {
+
+      // given
+      const diagramXml = require('test/fixtures/simple.bpmn').default;
+
+      const { modeler } = await createModeler(diagramXml, {
+        propertiesPanel: {}
+      });
+
+      const propertiesPanel = modeler.get('propertiesPanel');
+
+      // when
+      expect(() => propertiesPanel.attachTo(propertiesContainer, '.does-not-exist'))
+        .to.throw('header container not found');
+    });
+
+
+    it('should update separate header on selection change', async function() {
+
+      // given
+      const diagramXml = require('test/fixtures/simple.bpmn').default;
+
+      let modeler;
+      await act(async () => {
+        ({ modeler } = await createModeler(diagramXml, {
+          propertiesPanel: {}
+        }));
+      });
+
+      const propertiesPanel = modeler.get('propertiesPanel'),
+            selection = modeler.get('selection'),
+            elementRegistry = modeler.get('elementRegistry');
+
+      await act(() => propertiesPanel.attachTo(propertiesContainer, headerContainer));
+
+      // when
+      await act(() => selection.select(elementRegistry.get('StartEvent_1')));
+
+      // then
+      expect(getHeaderName(headerContainer)).to.eql('start');
+    });
+
+
+    it('should detach header container', async function() {
+
+      // given
+      const diagramXml = require('test/fixtures/simple.bpmn').default;
+
+      const { modeler } = await createModeler(diagramXml, {
+        propertiesPanel: {}
+      });
+
+      const propertiesPanel = modeler.get('propertiesPanel');
+
+      await act(() => propertiesPanel.attachTo(propertiesContainer, headerContainer));
+
+      // assume
+      expect(domQuery('.bio-properties-panel-header', headerContainer)).to.exist;
+
+      // when
+      propertiesPanel.detach();
+
+      // then
+      expect(domQuery('.bio-properties-panel-header', headerContainer)).to.not.exist;
+      expect(domQuery('.bio-properties-panel-scroll-container', propertiesContainer)).to.not.exist;
+    });
+
   });
 
 

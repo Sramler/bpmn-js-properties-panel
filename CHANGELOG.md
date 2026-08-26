@@ -6,6 +6,61 @@ All notable changes to [bpmn-js-properties-panel](https://github.com/bpmn-io/bpm
 
 ___Note:__ Yet to be released changes appear here._
 
+## 5.65.0
+
+* `FEAT`: allow updating FEEL language context ([#1247](https://github.com/bpmn-io/properties-panel/pull/1247))
+
+## 5.64.0
+
+* `FEAT`: add themable focus ring to inputs/controls ([bpmn-io/properties-panel#535](https://github.com/bpmn-io/properties-panel/pull/535))
+* `FEAT`: pass engine versions to editor for FEEL compatibility linting ([bpmn-io/properties-panel#533](https://github.com/bpmn-io/properties-panel/pull/533))
+* `FIX`: show input active state on actual focus only ([bpmn-io/properties-panel#538](https://github.com/bpmn-io/properties-panel/pull/538))
+* `DEPS`: update to `@bpmn-io/properties-panel@3.49.0`
+
+## 5.63.0
+
+* `FEAT`: add `propertiesPanel#getEntryId(element, path)` API to resolve a moddle property path to an entry id ([#1242](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1242))
+* `FEAT`: use `number` input for `priority` and `jobPriority` ([#1241](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1241))
+
+## 5.62.0
+
+* `FEAT`: add business ID group for Call Activities ([#1240](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1240))
+
+## 5.61.0
+
+* `FEAT`: allow rendering the header into a separate container ([#1239](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1239))
+
+## 5.60.0
+
+* `FEAT`: support job priority ([#1235](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1235))
+
+## 5.59.0
+
+* `FEAT`: make called decision version tag FEEL-optional ([#1228](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1228))
+
+## 5.58.0
+
+* `FEAT`: improve Camunda 8 tooltips/guidance ([#1224](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1224))
+* `FEAT`: de-emphasize tooltiped element underlines ([bpmn-io/properties-panel#499](https://github.com/bpmn-io/properties-panel/pull/499))
+* `FIX`: allow to navigate to tooltip contents inside of groups ([bpmn-io/properties-panel#493](https://github.com/bpmn-io/properties-panel/issues/493))
+* `DEPS`: update to `@bpmn-io/properties-panel@3.44.0`
+
+## 5.57.0
+
+* `FEAT`: add support for start event forms ([#1219](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1219))
+* `FEAT`: display input / output variable names as monospace ([#1222](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1222))
+* `DEPS`: update to `camunda-bpmn-js-behaviors@1.16.1`
+* `DEPS`: update to `zeebe-bpmn-moddle@1.14.0`
+
+## 5.56.0
+
+* `FEAT`: support `cancel` event type for execution listeners on the process element
+
+## 5.55.0
+
+* `FEAT`: add multi-instance specific event types for execution listeners ([#1215](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1215))
+* `DEPS`: update to `camunda-bpmn-js-behaviors@1.15.0`
+
 ## 5.54.0
 
 * `FEAT`: add execution listener headers configuration ([#1211](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1211))
@@ -79,7 +134,7 @@ _Pre-release._
 ## 5.47.0
 
 * `FIX`: change the tooltip content for the message property to be specific depens on event/task type ([#1181](https://github.com/bpmn-io/bpmn-js-properties-panel/pull/1181))
-* `DEPS`: update dependency `min-dash@5.0.0` 
+* `DEPS`: update dependency `min-dash@5.0.0`
 
 ## 5.46.0
 

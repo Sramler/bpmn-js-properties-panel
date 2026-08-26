@@ -16,6 +16,8 @@ import {
   nextId
 } from '../../../utils/ElementUtil';
 
+import { getListEntryId } from '../utils/EntryIdUtil';
+
 import { without } from 'min-dash';
 
 
@@ -31,11 +33,11 @@ export function OutputProps({ element, injector }) {
         commandStack = injector.get('commandStack');
 
   const items = outputParameters.map((parameter, index) => {
-    const id = element.id + '-output-' + index;
+    const id = getListEntryId(element, parameter, index);
 
     return {
       id,
-      label: parameter.get('target') || '',
+      label: parameter.get('target') ? <code>{ parameter.get('target') }</code> : '',
       entries: InputOutputParameter({
         idPrefix: id,
         element,

@@ -6,7 +6,7 @@ import {
 
 import { without } from 'min-dash';
 
-import { ExecutionListenerEntries, getEventTypes, EVENT_TO_LABEL } from './ExecutionListener';
+import { ExecutionListenerEntries, getEventTypes, getEventLabel } from './ExecutionListener';
 
 import {
   createElement
@@ -19,6 +19,8 @@ import {
 import {
   getCompensateEventDefinition
 } from '../../../utils/EventDefinitionUtil';
+
+import { getListEntryId } from '../utils/EntryIdUtil';
 
 { /* Required to break up imports, see https://github.com/babel/babel/issues/15156 */ }
 
@@ -44,14 +46,14 @@ export function ExecutionListenersProps({ element, injector }) {
         translate = injector.get('translate');
 
   const items = listeners.map((listener, index) => {
-    const id = element.id + '-executionListener-' + index;
+    const id = getListEntryId(element, listener, index);
     const type = listener.get('type') || '<no type>';
     const eventType = listener.get('eventType');
 
     return {
       id,
       label: translate('{eventType}: {type}', {
-        eventType: translate(EVENT_TO_LABEL[eventType] || eventType),
+        eventType: translate(getEventLabel(element, eventType)),
         type: translate(type)
       }),
       entries: ExecutionListenerEntries({
