@@ -51,7 +51,7 @@ import ZeebeBehaviorsModule from 'camunda-bpmn-js-behaviors/lib/camunda-cloud';
 
 import CamundaModdle from 'camunda-bpmn-moddle/resources/camunda';
 
-import ZeebeModdle from 'zeebe-bpmn-moddle/resources/zeebe';
+import ZeebeModdle from 'zeebe-bpmn-moddle/resources/zeebe.json';
 
 import ExamplePropertiesProvider from './extension/ExamplePropertiesProvider';
 
@@ -148,7 +148,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   (singleStart === 'cloud' ? it.only : it)('should import simple process (cloud)', async function() {
 
     // given
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     // when
     const result = await createModeler(
@@ -182,7 +182,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   (singleStart === 'platform' ? it.only : it)('should import simple process (platform)', async function() {
 
     // given
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     // when
     const result = await createModeler(
@@ -210,7 +210,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   (singleStart === 'bpmn' ? it.only : it)('should import simple process (bpmn)', async function() {
 
     // given
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     // when
     const result = await createModeler(
@@ -233,7 +233,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   it('should attach on diagram.init', async function() {
 
     // given
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     // when
     await createModeler(diagramXml);
@@ -246,7 +246,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   it('should detach on diagram.destroy', async function() {
 
     // given
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     const { modeler } = await createModeler(diagramXml);
 
@@ -263,7 +263,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   describe('keyboard bindings (undo/redo)', function() {
 
     it('should NOT bind with keyboard binding deactivated', async function() {
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       const { modeler } = await createModeler(diagramXml, {
         keyboard: {
@@ -311,7 +311,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   it('should render on root.added', async function() {
 
     // given
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     // when
     await createModeler(diagramXml);
@@ -324,7 +324,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   it('should update FEEL language context', async function() {
 
     // given
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     const { modeler } = await createModeler(diagramXml);
 
@@ -350,7 +350,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   it('should allow providing custom entries', async function() {
 
     // given
-    const diagramXml = require('test/fixtures/service-task.bpmn').default;
+    const diagramXml = require('test/fixtures/service-task.bpmn');
 
     const modules = [
       ZeebeBehaviorsModule,
@@ -373,7 +373,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   it('should ignore implicit root', async function() {
 
     // given
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     // when
     const { modeler } = await createModeler(diagramXml, {
@@ -397,9 +397,328 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
   });
 
 
+  it('should recover after failed import', async function() {
+
+    // given
+    const diagramXml = require('test/fixtures/simple.bpmn');
+
+    let modeler;
+    await act(async () => {
+      const result = await createModeler(diagramXml);
+      modeler = result.modeler;
+    });
+
+    // an ID with whitespace cannot be referenced: the import fails
+    const invalidXml = diagramXml.replaceAll('Process_1', 'Process 1');
+
+    const importError = await modeler.importXML(invalidXml).then(() => null, error => error);
+
+    // assume
+    expect(importError).to.exist;
+
+    // when
+    const { warnings } = await modeler.importXML(diagramXml);
+
+    // then
+    expect(warnings).to.be.empty;
+    expect(domQuery('.bio-properties-panel', propertiesContainer)).to.exist;
+  });
+
+
+  it('should show element selected right after import', async function() {
+
+    // given
+    const diagramXml = require('test/fixtures/simple.bpmn');
+
+    const { modeler } = await createModeler(diagramXml);
+
+    const elementRegistry = modeler.get('elementRegistry'),
+          selection = modeler.get('selection');
+
+    // when
+    await act(() => selection.select(elementRegistry.get('StartEvent_1')));
+
+    // then
+    expect(getHeaderName(propertiesContainer)).to.eql('start');
+  });
+
+
+  describe('update', function() {
+
+    const diagramXml = require('test/fixtures/simple.bpmn');
+
+    let modeler, elementRegistry, eventBus, selection, updateSpy;
+
+    beforeEach(async function() {
+      await act(async () => {
+        ({ modeler } = await createModeler(diagramXml));
+      });
+
+      elementRegistry = modeler.get('elementRegistry');
+      eventBus = modeler.get('eventBus');
+      selection = modeler.get('selection');
+
+      updateSpy = sinon.spy();
+
+      eventBus.on('propertiesPanel.updated', updateSpy);
+    });
+
+
+    it('should update on selection change', function() {
+
+      // given
+      const startEvent = elementRegistry.get('StartEvent_1');
+
+      // when
+      selection.select(startEvent);
+
+      // then
+      expect(updateSpy).to.have.been.calledOnceWith(sinon.match({ element: startEvent }));
+    });
+
+
+    it('should update on selection change - multiple', function() {
+
+      // given
+      const elements = [
+        elementRegistry.get('StartEvent_1'),
+        elementRegistry.get('Task_1')
+      ];
+
+      // when
+      selection.select(elements);
+
+      // then
+      expect(updateSpy).to.have.been.calledOnceWith(sinon.match({ element: elements }));
+    });
+
+
+    it('should update on selection change - label', function() {
+
+      // given
+      const startEvent = elementRegistry.get('StartEvent_1');
+
+      // when
+      selection.select(startEvent.label);
+
+      // then
+      expect(updateSpy).to.have.been.calledOnceWith(sinon.match({ element: startEvent }));
+    });
+
+
+    it('should update on selection change - deselect', function() {
+
+      // given
+      selection.select(elementRegistry.get('StartEvent_1'));
+
+      updateSpy.resetHistory();
+
+      // when
+      selection.select(null);
+
+      // then
+      expect(updateSpy).to.have.been.calledOnceWith(sinon.match({
+        element: modeler.get('canvas').getRootElement()
+      }));
+    });
+
+
+    it('should update on element change', function() {
+
+      // given
+      const startEvent = elementRegistry.get('StartEvent_1');
+
+      selection.select(startEvent);
+
+      updateSpy.resetHistory();
+
+      // when
+      modeler.get('modeling').updateProperties(startEvent, { name: 'foo' });
+
+      // then
+      expect(updateSpy).to.have.been.calledOnceWith(sinon.match({ element: startEvent }));
+    });
+
+
+    it('should NOT update on removed element change', function() {
+
+      // given
+      const startEvent = elementRegistry.get('StartEvent_1');
+
+      selection.select(startEvent);
+
+      sinon.stub(elementRegistry, 'get').returns(undefined);
+
+      updateSpy.resetHistory();
+
+      // when
+      eventBus.fire('elements.changed', { elements: [ startEvent ] });
+
+      // then
+      expect(updateSpy).not.to.have.been.called;
+    });
+
+
+    it('should update on import done', function() {
+
+      // given
+      selection.select(elementRegistry.get('StartEvent_1'));
+
+      updateSpy.resetHistory();
+
+      // when
+      eventBus.fire('import.done');
+
+      // then
+      expect(updateSpy).to.have.been.calledOnceWith(sinon.match({
+        element: modeler.get('canvas').getRootElement()
+      }));
+    });
+
+
+    [
+      'propertiesPanel.providersChanged',
+      'elementTemplates.changed'
+    ].forEach(function(event) {
+
+      it(`should keep selection on <${ event }> fired right after selection change`, async function() {
+
+        // when
+        await act(() => {
+          selection.select(elementRegistry.get('StartEvent_1'));
+
+          eventBus.fire(event);
+        });
+
+        // then
+        expect(getHeaderName(propertiesContainer)).to.eql('start');
+      });
+
+    });
+
+
+    it('should keep selection on <root.added>', async function() {
+
+      // given
+      const canvas = modeler.get('canvas'),
+            elementFactory = modeler.get('elementFactory');
+
+      await act(() => selection.select(elementRegistry.get('StartEvent_1')));
+
+      const subProcess = elementFactory.createShape({
+        type: 'bpmn:SubProcess',
+        isExpanded: false
+      });
+
+      // when
+      await act(() => {
+        modeler.get('modeling').createShape(subProcess, { x: 500, y: 300 }, canvas.getRootElement());
+      });
+
+      // then
+      expect(getHeaderName(propertiesContainer)).to.eql('start');
+    });
+
+
+    it('should keep selection on FEEL language context change', async function() {
+
+      // given
+      await act(() => selection.select(elementRegistry.get('StartEvent_1')));
+
+      // when
+      modeler.get('propertiesPanel').setFeelLanguageContext({
+        engines: {
+          camunda: '8.8'
+        }
+      });
+
+      // then
+      expect(getHeaderName(propertiesContainer)).to.eql('start');
+    });
+
+
+    it('should render provider registered after import', async function() {
+
+      // given
+      await act(() => selection.select(elementRegistry.get('StartEvent_1')));
+
+      // when
+      await act(() => {
+        new LateInitProvider(modeler.get('propertiesPanel'));
+      });
+
+      // then
+      expect(getGroup(propertiesContainer, 'late-init')).to.exist;
+    });
+
+
+    it('should render once <elementTemplates.changed> is handled', async function() {
+
+      // given
+      let label = 'old';
+
+      modeler.get('propertiesPanel').registerProvider({
+        getGroups: () => (groups) => [
+          ...groups,
+          createGroup('templates', label)
+        ]
+      });
+
+      eventBus.on('elementTemplates.changed', () => {
+        label = 'new';
+      });
+
+      // when
+      await act(() => eventBus.fire('elementTemplates.changed'));
+
+      // then
+      expect(getGroupLabel(propertiesContainer, 'templates')).to.eql('new');
+    });
+
+
+    it('should NOT update after destroy', function() {
+
+      // given
+      modeler.get('propertiesPanel')._destroy();
+
+      // when
+      selection.select(elementRegistry.get('StartEvent_1'));
+
+      // then
+      expect(updateSpy).not.to.have.been.called;
+      expect(domQuery('.bio-properties-panel', propertiesContainer)).not.to.exist;
+    });
+
+
+    it('should apply layout', async function() {
+
+      // given
+      const layout = {
+        open: true,
+        groups: {
+          general: {
+            open: false
+          }
+        }
+      };
+
+      const layoutChangedSpy = sinon.spy();
+
+      eventBus.on('propertiesPanel.layoutChanged', layoutChangedSpy);
+
+      // when
+      await act(() => modeler.get('propertiesPanel').setLayout(layout));
+
+      // then
+      expect(layoutChangedSpy).to.have.been.calledWith(sinon.match({ layout: sinon.match(layout) }));
+    });
+
+  });
+
+
   describe('providers', function() {
 
-    const diagramXML = require('test/fixtures/simple.bpmn').default;
+    const diagramXML = require('test/fixtures/simple.bpmn');
 
     function inject(fn) {
 
@@ -443,7 +762,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
 
   describe('#getEntryId', function() {
 
-    const diagramXML = require('test/fixtures/simple.bpmn').default;
+    const diagramXML = require('test/fixtures/simple.bpmn');
 
     function inject(fn) {
 
@@ -551,7 +870,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should ensure creating + importing -> attaching works', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       // when
       const { modeler } = await createModeler(diagramXml, {
@@ -573,7 +892,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should ensure creating + attaching -> importing works', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       // when
       const { modeler } = await createModeler(null, {
@@ -597,7 +916,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should ensure creating -> no import -> attaching -> import works', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       const { modeler } = await createModeler(null, {
         shouldImport: false,
@@ -623,7 +942,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should keep state during detach and attach', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       let modeler;
       await act(async () => {
@@ -651,7 +970,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     describe('input', function() {
 
       let modeler;
-      const diagramXml = require('test/fixtures/integration.bpmn').default;
+      const diagramXml = require('test/fixtures/integration.bpmn');
 
       beforeEach(function() {
         return act(async () => {
@@ -852,10 +1171,45 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     });
 
 
-    withPropertiesPanel('>=0.16')('should show error', async function() {
+    withPropertiesPanel('>=3.56.0')('should show diagnostic', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
+
+      let modeler;
+
+      await act(async () => {
+        const result = await createModeler(diagramXml);
+
+        modeler = result.modeler;
+      });
+
+      const eventBus = modeler.get('eventBus');
+      const elementRegistry = modeler.get('elementRegistry');
+      const selection = modeler.get('selection');
+
+      await act(() => {
+        selection.select(elementRegistry.get('StartEvent_1'));
+
+        eventBus.fire('propertiesPanel.setDiagnostics', {
+          diagnostics: {
+            name: [ { severity: 'error', message: 'foo' } ]
+          }
+        });
+      });
+
+      // then
+      const error = domQuery('div[data-entry-id="name"] .bio-properties-panel-error', propertiesContainer);
+
+      expect(error).to.exist;
+      expect(error.textContent).to.equal('foo');
+    });
+
+
+    withPropertiesPanel('>=0.16')('should show error (legacy errors)', async function() {
+
+      // given
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       let modeler;
 
@@ -890,7 +1244,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should resolve a moddle path to an entry rendered in the DOM', async function() {
 
       // given
-      const diagramXml = require('test/spec/provider/zeebe/InputProps.bpmn').default;
+      const diagramXml = require('test/spec/provider/zeebe/InputProps.bpmn');
 
       let modeler;
 
@@ -932,7 +1286,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       BpmnPropertiesProvider
     ];
 
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     const { modeler } = await createModeler(diagramXml, {
       propertiesPanel: {},
@@ -960,7 +1314,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       BpmnPropertiesProvider
     ];
 
-    const diagramXml = require('test/fixtures/simple.bpmn').default;
+    const diagramXml = require('test/fixtures/simple.bpmn');
 
     // when
     const { modeler } = await createModeler(diagramXml, {
@@ -995,7 +1349,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     (singleStart === 'header' ? it.only : it)('should import simple process (separate header)', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       propertiesContainer.remove();
       headerContainer.remove();
@@ -1045,7 +1399,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should render header into the separate container', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       const { modeler } = await createModeler(diagramXml, {
         propertiesPanel: {}
@@ -1063,10 +1417,31 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     });
 
 
+    it('should add theme selector for separate container', async function() {
+
+      // given
+      const diagramXml = require('test/fixtures/simple.bpmn');
+
+      const { modeler } = await createModeler(diagramXml, {
+        propertiesPanel: {}
+      });
+
+      const propertiesPanel = modeler.get('propertiesPanel');
+
+      // when
+      await act(() => propertiesPanel.attachTo(propertiesContainer, headerContainer));
+
+      // then
+      const header = domQuery('.bio-properties-panel-header', headerContainer);
+
+      expect(header.closest('.bio-theme-parent')).to.exist;
+    });
+
+
     it('should render header inline without a header container', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       const { modeler } = await createModeler(diagramXml, {
         propertiesPanel: {}
@@ -1086,7 +1461,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should throw if header container cannot be resolved', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       const { modeler } = await createModeler(diagramXml, {
         propertiesPanel: {}
@@ -1103,7 +1478,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should update separate header on selection change', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       let modeler;
       await act(async () => {
@@ -1129,7 +1504,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should detach header container', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/simple.bpmn').default;
+      const diagramXml = require('test/fixtures/simple.bpmn');
 
       const { modeler } = await createModeler(diagramXml, {
         propertiesPanel: {}
@@ -1164,7 +1539,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     const container = domify('<div></div>');
     TestContainer.get(this).appendChild(container);
 
-    const diagramXml = require('test/fixtures/service-task.bpmn').default;
+    const diagramXml = require('test/fixtures/service-task.bpmn');
 
     const { modeler } = await createModeler(diagramXml);
 
@@ -1192,7 +1567,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       const container = domify('<div></div>');
       TestContainer.get(this).appendChild(container);
 
-      const diagramXml = require('test/fixtures/service-task.bpmn').default;
+      const diagramXml = require('test/fixtures/service-task.bpmn');
 
       const { modeler } = await createModeler(diagramXml);
 
@@ -1214,7 +1589,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       // given
       const spy = sinon.spy();
 
-      const diagramXml = require('test/fixtures/service-task.bpmn').default;
+      const diagramXml = require('test/fixtures/service-task.bpmn');
 
       const { modeler } = await createModeler(diagramXml);
 
@@ -1236,7 +1611,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       // given
       const spy = sinon.spy();
 
-      const diagramXml = require('test/fixtures/service-task.bpmn').default;
+      const diagramXml = require('test/fixtures/service-task.bpmn');
 
       const { modeler } = await createModeler(diagramXml);
 
@@ -1261,7 +1636,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       const container = domify('<div></div>');
       TestContainer.get(this).appendChild(container);
 
-      const diagramXml = require('test/fixtures/service-task.bpmn').default;
+      const diagramXml = require('test/fixtures/service-task.bpmn');
 
       const { modeler } = await createModeler(diagramXml);
 
@@ -1283,7 +1658,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       // given
       const spy = sinon.spy();
 
-      const diagramXml = require('test/fixtures/service-task.bpmn').default;
+      const diagramXml = require('test/fixtures/service-task.bpmn');
 
       const { modeler } = await createModeler(diagramXml);
 
@@ -1308,7 +1683,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should show and focus entry', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/service-task.bpmn').default;
+      const diagramXml = require('test/fixtures/service-task.bpmn');
 
       let modeler;
 
@@ -1343,7 +1718,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should show and focus entry (nested)', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/service-task.bpmn').default;
+      const diagramXml = require('test/fixtures/service-task.bpmn');
 
       let modeler;
 
@@ -1383,7 +1758,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     withPropertiesPanel('>=3.5')('should render feel popup in given container', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/service-task.bpmn').default;
+      const diagramXml = require('test/fixtures/service-task.bpmn');
 
       let modeler;
 
@@ -1417,7 +1792,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
     it('should render links', async function() {
 
       // given
-      const diagramXml = require('test/fixtures/service-task.bpmn').default;
+      const diagramXml = require('test/fixtures/service-task.bpmn');
 
       let modeler;
 
@@ -1473,7 +1848,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
 
       beforeEach(async function() {
 
-        const diagramXml = require('test/fixtures/service-task.bpmn').default;
+        const diagramXml = require('test/fixtures/service-task.bpmn');
 
         await act(async () => {
           ({ modeler } = await createModeler(diagramXml, {
@@ -1624,7 +1999,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       // (0) this test needs some time
       this.timeout(5000);
 
-      const diagramXml = require('test/fixtures/a11y-c7.bpmn').default;
+      const diagramXml = require('test/fixtures/a11y-c7.bpmn');
 
       // (1) ensure fully opened properties panel
       let modeler;
@@ -1693,7 +2068,7 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
       // (0) this test needs some time
       this.timeout(5000);
 
-      const diagramXml = require('test/fixtures/a11y-c8.bpmn').default;
+      const diagramXml = require('test/fixtures/a11y-c8.bpmn');
 
       // (1) ensure fully opened properties panel
       let modeler;
@@ -1746,6 +2121,35 @@ describe('<BpmnPropertiesPanelRenderer>', function() {
 
 function getGroup(container, id) {
   return domQuery(`[data-group-id="group-${id}"`, container);
+}
+
+function getGroupLabel(container, id) {
+  return domQuery('.bio-properties-panel-group-header-title', getGroup(container, id)).textContent;
+}
+
+function createGroup(id, label) {
+  return {
+    id,
+    label,
+    entries: [
+      {
+        id: `${ id }-entry`,
+        component: () => null
+      }
+    ]
+  };
+}
+
+class LateInitProvider {
+  constructor(propertiesPanel) {
+    propertiesPanel.registerProvider(this);
+
+    this._groups = [ createGroup('late-init', 'Late init') ];
+  }
+
+  getGroups() {
+    return (groups) => [ ...groups, ...this._groups ];
+  }
 }
 
 function getHeaderName(container) {
