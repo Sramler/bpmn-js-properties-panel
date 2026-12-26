@@ -61,7 +61,7 @@
     "@babel/core": "^7.29.7",
     "@babel/plugin-transform-react-jsx": "^7.29.7",
     "@bpmn-io/element-template-chooser": "^3.0.0",
-    "@bpmn-io/properties-panel": "github:Sramler/properties-panel#6f1ac739ec1407cddff17c18670565e68c7de067",
+    "@bpmn-io/properties-panel": "github:Sramler/properties-panel#93f6432b572fc4ec0bd588d0b34ff1c05439865b",
     "@bpmn-io/variable-resolver": "^3.3.0",
     "@rollup/plugin-alias": "^6.0.0",
     "@rollup/plugin-babel": "^7.1.0",
